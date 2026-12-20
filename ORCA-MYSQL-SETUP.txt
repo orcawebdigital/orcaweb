@@ -1,0 +1,7 @@
+Copy the files in this ZIP over the matching paths in your existing Git checkout.
+Run npm install --package-lock-only (requires npm registry access), then npm ci and npm run build.
+Commit the updated package-lock.json along with the supplied files. Do not deploy before regenerating the lockfile.
+Set DB_HOST, DB_PORT=3306, DB_NAME, DB_USER, DB_PASSWORD in Hostinger before building. DB_SSL=true only if required by your provider. Keep existing admin and email variables.
+The database user needs CREATE, SELECT, INSERT, UPDATE, DELETE permissions. Tables are created automatically. Check /api/health/ after deploying.
+Existing JSON records are not automatically imported. Back up your old data folder and logos before redeploying. This patch uses a transactional JSON document table (orca_store) and a binary logo table (orca_client_logos), preserving the existing storage API. It does not use the separate relational tables described in the earlier ZIP.
+This patch was prepared from the original uploaded ZIP; npm registry and live database were unavailable in this environment, so build and integration tests must be run before production deployment.
