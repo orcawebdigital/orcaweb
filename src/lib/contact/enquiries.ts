@@ -18,6 +18,8 @@ export type Enquiry = {
   source: string;
   status: "new" | "read";
   email_status: DeliveryStatus;
+  /** why the email copy failed, as reported by the email service (admin only) */
+  email_error?: string;
 };
 
 const FILE = "enquiries.json";
@@ -37,7 +39,7 @@ export function addEnquiry(e: Omit<Enquiry, "id" | "status" | "email_status">): 
   });
 }
 
-export function patchEnquiry(id: string, patch: Partial<Pick<Enquiry, "status" | "email_status">>) {
+export function patchEnquiry(id: string, patch: Partial<Pick<Enquiry, "status" | "email_status" | "email_error">>) {
   return updateJson<Enquiry[], boolean>(FILE, () => [], (list) => {
     const e = list.find((x) => x.id === id);
     if (e) Object.assign(e, patch);
