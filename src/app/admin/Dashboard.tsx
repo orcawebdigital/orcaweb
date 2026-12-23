@@ -1,4 +1,5 @@
 import type { DashboardData, Ranked } from "./dashboard-data";
+import { OpenTab } from "./SettingsUI";
 
 const card = "rounded-2xl border border-white/10 bg-white/[0.02] p-5 md:p-6";
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -121,9 +122,7 @@ export function Dashboard({ data, clientsPage }: { data: DashboardData; clientsP
       <div className={card}>
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="text-sm font-semibold text-white">Latest enquiries</h3>
-          <a href="#enquiries" className="text-xs text-biolume hover:underline">
-            Open all →
-          </a>
+          <OpenTab id="enquiries">Open all →</OpenTab>
         </div>
         {data.enquiries.recent.length === 0 ? (
           <p className="mt-4 text-sm text-haze">No enquiries yet. Messages sent from the Contact Us and Let’s Discuss forms will appear here.</p>
