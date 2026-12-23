@@ -65,6 +65,15 @@ export function AdminTabs({ tabs }: { tabs: { id: string; label: string; content
   );
 }
 
+/** Switches admin tab. A button, not an <a href="#id">: tab ids aren't page elements, so smooth scroll can't target them. */
+export function OpenTab({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={() => (location.hash = id)} className="text-xs text-biolume hover:underline">
+      {children}
+    </button>
+  );
+}
+
 /* ── shared bits ── */
 
 function Notice({ state }: { state: FormState }) {
@@ -337,6 +346,7 @@ export function EnquiriesPanel({ list }: { list: Enquiry[] }) {
                       <dt className="text-mist">Email copy</dt>
                       <dd className={e.email_status === "sent" ? "text-emerald-300" : e.email_status === "failed" ? "text-red-300" : "text-haze"}>
                         {e.email_status === "sent" ? "Sent to your inbox" : e.email_status === "failed" ? "Email failed (saved here)" : "Email not set up (saved here)"}
+                        {e.email_status === "failed" && e.email_error && <span className="mt-1 block break-words text-xs text-mist">Reason: {e.email_error}</span>}
                       </dd>
                     </dl>
                     <div className="mt-5 flex flex-wrap gap-2">
