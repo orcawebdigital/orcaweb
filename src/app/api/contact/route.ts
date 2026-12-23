@@ -85,12 +85,18 @@ export async function POST(req: Request) {
   });
 
   // 2) send it: to the inboxes set in /admin → Settings (falls back to CONTACT_TO_EMAIL)
-  const { RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, CONTACT_WEBHOOK_URL } = process.env;
+  // hosting dashboards keep pasted quotes/spaces as part of the value, which the email API rejects
+  const env = (v?: string) => (v ?? "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  const RESEND_API_KEY = env(process.env.RESEND_API_KEY);
+  const CONTACT_FROM_EMAIL = env(process.env.CONTACT_FROM_EMAIL);
+  const CONTACT_TO_EMAIL = env(process.env.CONTACT_TO_EMAIL);
+  const { CONTACT_WEBHOOK_URL } = process.env;
   const { settings } = await readSettingsFresh();
   const to = settings.site.enquiryEmails.length ? settings.site.enquiryEmails : (CONTACT_TO_EMAIL ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const emailConfigured = !!(RESEND_API_KEY && CONTACT_FROM_EMAIL && to.length);
 
   let emailStatus: DeliveryStatus = "off";
+  let emailError = "";
   let webhookOk = true;
   if (emailConfigured) {
     const rows = [
@@ -115,8 +121,16 @@ export async function POST(req: Request) {
           .join("")}</table>`,
       }),
     })
-      .then((r) => (r.ok ? "sent" : (console.error("[contact] email failed:", r.status), "failed")) as DeliveryStatus)
-      .catch((err) => (console.error("[contact] email failed:", err instanceof Error ? err.message : err), "failed" as DeliveryStatus));
+      .then(async (r): Promise<DeliveryStatus> => {
+        if (r.ok) return "sent";
+        emailError = `${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`;
+        return "failed";
+      })
+      .catch((err): DeliveryStatus => {
+        emailError = err instanceof Error ? err.message : String(err);
+        return "failed";
+      });
+    if (emailError) console.error("[contact] email failed:", emailError);
   }
   if (CONTACT_WEBHOOK_URL) {
     webhookOk = await fetch(CONTACT_WEBHOOK_URL, {
@@ -128,7 +142,7 @@ export async function POST(req: Request) {
       .then((r) => r.ok)
       .catch(() => false);
   }
-  if (saved && emailStatus !== "off") await patchEnquiry(saved.id, { email_status: emailStatus }).catch(() => {});
+  if (saved && emailStatus !== "off") await patchEnquiry(saved.id, { email_status: emailStatus, email_error: emailError }).catch(() => {});
 
   // success if the enquiry reached at least one place
   if (saved || emailStatus === "sent" || (CONTACT_WEBHOOK_URL && webhookOk)) return NextResponse.json({ ok: true });
